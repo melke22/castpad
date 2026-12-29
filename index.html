@@ -21,6 +21,7 @@
         <button id="tool-pen" type="button" aria-pressed="true">Pen</button>
         <button id="tool-eraser" type="button" aria-pressed="false">Eraser</button>
         <button id="tool-pan" type="button" aria-pressed="false" hidden>Move</button>
+        <button id="auto-shape" type="button" aria-pressed="true" title="Automatically clean up rough lines, circles, and rectangles (on-device)">Shape</button>
       </div>
       <div class="group swatches" role="group" aria-label="Quick ink colours">
         <button type="button" class="swatch swatch-ink" data-colour="#14213d" aria-label="Navy ink"></button>
@@ -41,6 +42,7 @@
         <button id="undo" type="button">Undo</button>
         <button id="clear" type="button">Clear</button>
         <button id="save" type="button">Save</button>
+        <button id="ai-btn" type="button" class="ai-btn">AI</button>
         <button id="lecture-btn" type="button" class="accent">Lecture</button>
       </div>
     </nav>
@@ -129,6 +131,43 @@
         <li><strong>MediaPipe Hand Landmarker model</strong> (<code>hand_landmarker.task</code>) — Apache License 2.0</li>
         <li><strong>Capacitor</strong> — MIT License</li>
       </ul>
+      <h3>Optional AI Assistant (BYOK)</h3>
+      <p>The <strong>AI</strong> button runs only when you click it, using your own Gemini API key stored solely in your browser's local storage. It sends a snapshot of the current board directly to Google's Gemini API with <code>store: false</code>.</p>
+    </div>
+  </dialog>
+
+  <dialog id="ai-dialog" aria-labelledby="ai-title">
+    <div class="dialog-head">
+      <h2 id="ai-title">CastPad AI Assistant</h2>
+      <button id="ai-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <p class="dialog-desc">Turn handwriting &amp; sketches into clean notes, solved math, or quiz questions using <strong>Gemini</strong> (bring your own free-tier key).</p>
+    <div class="ai-presets" role="group" aria-label="AI quick actions">
+      <button type="button" class="ai-preset" data-preset="notes">Clean Notes</button>
+      <button type="button" class="ai-preset" data-preset="math">Solve Math</button>
+      <button type="button" class="ai-preset" data-preset="explain">Explain Diagram</button>
+      <button type="button" class="ai-preset" data-preset="quiz">Quiz (3 Qs)</button>
+    </div>
+    <form id="ai-form" class="ai-form">
+      <input id="ai-prompt" type="text" placeholder="Or ask anything about your writing pad…" aria-label="Custom AI prompt">
+      <button id="ai-run" type="submit" class="accent">Ask AI</button>
+    </form>
+    <details id="ai-key-details" class="ai-key-details">
+      <summary>Gemini API Key (stored only on this device)</summary>
+      <div class="group ai-key-row">
+        <input id="ai-key" type="password" placeholder="Paste your Gemini API key" autocomplete="off" aria-label="Gemini API key">
+        <button id="ai-key-save" type="button">Save key</button>
+        <button id="ai-key-clear" type="button">Clear</button>
+      </div>
+      <p class="ai-hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>. Never sent anywhere except Google's Gemini API (<code>store: false</code>).</p>
+    </details>
+    <p id="ai-error" class="dialog-error" role="alert" hidden></p>
+    <div id="ai-result-wrap" class="ai-result-wrap" hidden>
+      <div class="dialog-head">
+        <strong>Result</strong>
+        <button id="ai-copy" type="button">Copy</button>
+      </div>
+      <pre id="ai-result" class="ai-result"></pre>
     </div>
   </dialog>
 

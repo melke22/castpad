@@ -13,6 +13,8 @@ import {
   viewportRenderRect,
 } from './lecture.js';
 import { Strokes } from './strokes.js';
+import { recognizeShape } from './shapes.js';
+import { AI_KEY_STORAGE, AI_PRESETS, analyzeBoardWithGemini } from './ai.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -21,6 +23,7 @@ const liveCtx = live.getContext('2d'), boardCtx = board.getContext('2d'), paperC
 const mainEl = document.querySelector('main');
 const dialog = $('lecture-dialog');
 const privacyDialog = $('privacy-dialog');
+const aiDialog = $('ai-dialog');
 const SERVER_STORAGE_KEY = 'castpad.lectureServer';
 const strokes = new Strokes();
 const base = import.meta.env.BASE_URL;
@@ -34,7 +37,10 @@ let cameraRunning = false, rafId = 0;
 let activePointerId = null, activePointerType = null;
 let panLast = null; // { x, y } in client px while Move tool is dragging
 let tool = 'pen';
+let autoShape = true;
 let currentPaper = 'ruled';
+let geminiApiKey = '';
+try { geminiApiKey = localStorage.getItem(AI_KEY_STORAGE) ?? ''; } catch {}
 let localStrokeSeq = 0;
 let activeLocalStrokeId = null;
 
@@ -298,15 +304,30 @@ function drawPointerEvent(e) {
 
 function resetPointer() {
   if (activePointerId === null) return;
-  if (activeLocalStrokeId !== null) {
-    sendLecture({ type: 'end', id: activeLocalStrokeId });
+  const finishedStrokeId = activeLocalStrokeId;
+  const finishedTool = tool;
+  if (finishedStrokeId !== null) {
+    // On-device AI shape cleanup when finishing a pen stroke
+    if (autoShape && finishedTool === 'pen' && strokes.list.length > 0) {
+      const last = strokes.list.at(-1);
+      const render = currentRenderRect();
+      const aspect = render.w / Math.max(1, render.h);
+      const snapped = last && !last.erase ? recognizeShape(last.points, aspect) : null;
+      if (snapped) {
+        strokes.replaceLastPoints(snapped.points);
+        renderBoard();
+        sendLecture({ type: 'replaceLast', points: snapped.points });
+        say(`Snapped to ${snapped.shape}`);
+      }
+    }
+    sendLecture({ type: 'end', id: finishedStrokeId });
     activeLocalStrokeId = null;
   }
   activePointerId = null;
   activePointerType = null;
   panLast = null;
   strokes.lift();
-  if (!cameraRunning && !lectureRole) say(READY_TEXT);
+  if (!cameraRunning && !lectureRole && $('status').textContent === 'Writing') say(READY_TEXT);
 }
 
 function endPointer(e) {
@@ -502,6 +523,10 @@ function handleLectureMessage(msg) {
     case 'end':
       strokes.endRemote(msg.id);
       remoteCursor = null;
+      renderBoard();
+      break;
+    case 'replaceLast':
+      strokes.replaceLastPoints(msg.points);
       renderBoard();
       break;
     case 'undo':
@@ -746,15 +771,61 @@ function frame() {
   }
 }
 
-function save() {
+function renderBoardDataUrl() {
   const out = document.createElement('canvas');
   out.width = board.width;
   out.height = board.height;
   const ctx = out.getContext('2d');
   ctx.drawImage(paperLayer, 0, 0);
   ctx.drawImage(board, 0, 0);
-  const a = Object.assign(document.createElement('a'), { href: out.toDataURL(), download: `writing-${Date.now()}.png` });
+  return out.toDataURL('image/png');
+}
+
+function save() {
+  const a = Object.assign(document.createElement('a'), { href: renderBoardDataUrl(), download: `writing-${Date.now()}.png` });
   a.click();
+}
+
+async function runAi(promptText) {
+  const errEl = $('ai-error');
+  const wrapEl = $('ai-result-wrap');
+  const resultEl = $('ai-result');
+  const runBtn = $('ai-run');
+  errEl.hidden = true;
+
+  const key = ($('ai-key').value || geminiApiKey).trim();
+  if (!key) {
+    $('ai-key-details').open = true;
+    errEl.textContent = 'Add your free Gemini API key first (stored only on this device).';
+    errEl.hidden = false;
+    return;
+  }
+  if (!strokes.list.length) {
+    errEl.textContent = 'Write or draw something on the pad first.';
+    errEl.hidden = false;
+    return;
+  }
+
+  geminiApiKey = key;
+  try { localStorage.setItem(AI_KEY_STORAGE, geminiApiKey); } catch {}
+  runBtn.disabled = true;
+  runBtn.textContent = 'Thinking…';
+  wrapEl.hidden = true;
+  try {
+    const answer = await analyzeBoardWithGemini({
+      apiKey: geminiApiKey,
+      prompt: promptText,
+      dataUrl: renderBoardDataUrl(),
+    });
+    resultEl.textContent = answer;
+    wrapEl.hidden = false;
+  } catch (err) {
+    errEl.textContent = err?.message || 'AI request failed. Check your key and connection.';
+    errEl.hidden = false;
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = 'Ask AI';
+  }
 }
 
 const actions = {
@@ -766,6 +837,50 @@ const actions = {
 $('tool-pen').onclick = () => setTool('pen');
 $('tool-eraser').onclick = () => setTool('eraser');
 $('tool-pan').onclick = () => setTool('pan');
+$('auto-shape').onclick = () => {
+  autoShape = !autoShape;
+  $('auto-shape').setAttribute('aria-pressed', String(autoShape));
+  say(autoShape ? 'Auto-shape ON — rough lines, circles & boxes snap cleanly.' : 'Auto-shape OFF — freehand mode.');
+};
+$('ai-btn').onclick = () => {
+  $('ai-error').hidden = true;
+  $('ai-key').value = geminiApiKey;
+  if (!geminiApiKey) $('ai-key-details').open = true;
+  aiDialog.showModal();
+};
+$('ai-close').onclick = () => aiDialog.close();
+$('ai-key-save').onclick = () => {
+  geminiApiKey = $('ai-key').value.trim();
+  try {
+    if (geminiApiKey) localStorage.setItem(AI_KEY_STORAGE, geminiApiKey);
+    else localStorage.removeItem(AI_KEY_STORAGE);
+  } catch {}
+  $('ai-error').hidden = true;
+  $('ai-key-details').open = false;
+};
+$('ai-key-clear').onclick = () => {
+  geminiApiKey = '';
+  $('ai-key').value = '';
+  try { localStorage.removeItem(AI_KEY_STORAGE); } catch {}
+};
+for (const btn of document.querySelectorAll('.ai-preset')) {
+  btn.onclick = () => {
+    const prompt = AI_PRESETS[btn.dataset.preset];
+    $('ai-prompt').value = prompt;
+    runAi(prompt);
+  };
+}
+$('ai-form').onsubmit = (e) => {
+  e.preventDefault();
+  runAi($('ai-prompt').value.trim() || AI_PRESETS.notes);
+};
+$('ai-copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('ai-result').textContent);
+    $('ai-copy').textContent = 'Copied!';
+    setTimeout(() => { $('ai-copy').textContent = 'Copy'; }, 1500);
+  } catch {}
+};
 $('paper').onchange = (e) => setPaper(e.target.value, true);
 for (const btn of document.querySelectorAll('.swatch')) {
   btn.onclick = () => { $('colour').value = btn.dataset.colour; setTool('pen'); };
@@ -773,7 +888,7 @@ for (const btn of document.querySelectorAll('.swatch')) {
 $('start').onclick = () => (cameraRunning ? stopCamera() : startCamera());
 for (const [id, run] of Object.entries(actions)) $(id).onclick = run;
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || dialog.open || privacyDialog.open) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || dialog.open || privacyDialog.open || aiDialog.open) return;
   if (e.target.matches('input, select, textarea')) return;
   const key = e.key.toLowerCase();
   if (key === 'p') setTool('pen');

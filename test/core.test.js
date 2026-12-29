@@ -12,6 +12,8 @@ import {
   viewportRenderRect,
 } from '../src/lecture.js';
 import { encodeFrame, decodeFrames, normalizeRoom } from '../server/relay.js';
+import { recognizeShape } from '../src/shapes.js';
+import { buildGeminiRequest, extractInteractionText, analyzeBoardWithGemini, GEMINI_MODEL } from '../src/ai.js';
 import { Strokes } from '../src/strokes.js';
 
 const hand = (tipX) => {
@@ -117,4 +119,58 @@ test('relay encodes and decodes masked and unmasked WebSocket frames', () => {
   const decodedMasked = decodeFrames(maskedFrame);
   assert.equal(decodedMasked.error, null);
   assert.equal(decodedMasked.frames[0].payload.toString('utf8'), '{"type":"clear"}');
+});
+test('on-device Auto-Shape recognizes line, circle, and rectangle', () => {
+  const line = Array.from({ length: 12 }, (_, i) => ({ x: 0.1 + i * 0.06, y: 0.2 + i * 0.01 }));
+  assert.equal(recognizeShape(line, 1)?.shape, 'line');
+
+  const circle = Array.from({ length: 32 }, (_, i) => {
+    const a = (i / 31) * Math.PI * 2;
+    return { x: 0.5 + Math.cos(a) * 0.2, y: 0.5 + Math.sin(a) * 0.2 };
+  });
+  assert.equal(recognizeShape(circle, 1)?.shape, 'circle');
+
+  const rect = [];
+  const corners = [[0.2, 0.2], [0.7, 0.2], [0.7, 0.6], [0.2, 0.6], [0.2, 0.2]];
+  for (let i = 0; i < 4; i++) {
+    for (let s = 0; s < 8; s++) {
+      const t = s / 8;
+      rect.push({
+        x: corners[i][0] + (corners[i + 1][0] - corners[i][0]) * t,
+        y: corners[i][1] + (corners[i + 1][1] - corners[i][1]) * t,
+      });
+    }
+  }
+  rect.push({ x: 0.2, y: 0.2 });
+  assert.equal(recognizeShape(rect, 1)?.shape, 'rectangle');
+
+  const squiggle = Array.from({ length: 20 }, (_, i) => ({ x: 0.1 + i * 0.03, y: 0.5 + (i % 2 === 0 ? -0.15 : 0.15) }));
+  assert.equal(recognizeShape(squiggle, 1), null);
+});
+test('Gemini AI helper builds privacy-safe Interactions API requests and parses output', async () => {
+  const body = buildGeminiRequest('Clean notes', 'abc123');
+  assert.equal(body.model, GEMINI_MODEL);
+  assert.equal(body.store, false);
+  assert.equal(body.input[1].mime_type, 'image/png');
+  assert.equal(body.input[1].data, 'abc123');
+
+  const text = extractInteractionText({
+    steps: [
+      { type: 'user_input', content: [{ type: 'text', text: 'hi' }] },
+      { type: 'model_output', content: [{ type: 'text', text: 'Clean summary.' }] },
+    ],
+  });
+  assert.equal(text, 'Clean summary.');
+
+  const result = await analyzeBoardWithGemini({
+    apiKey: 'test-key',
+    prompt: 'Explain',
+    dataUrl: 'data:image/png;base64,ZmFrZQ==',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ output_text: 'Equation: y = mx + b' }),
+    }),
+  });
+  assert.equal(result, 'Equation: y = mx + b');
+  await assert.rejects(() => analyzeBoardWithGemini({ apiKey: '', prompt: 'Hi', dataUrl: 'data:image/png;base64,AA==' }));
 });

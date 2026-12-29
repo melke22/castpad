@@ -56,6 +56,12 @@ export class Strokes {
   }
 
   lift() { this.#active = null; }
+  replaceLastPoints(points) {
+    const last = this.list.at(-1);
+    if (!last || last.erase || !Array.isArray(points) || !points.length) return false;
+    last.points = points.map((pt) => ({ x: Number(pt.x) || 0, y: Number(pt.y) || 0 }));
+    return true;
+  }
   undo() { this.lift(); this.#remoteActive.clear(); this.list.pop(); }
   clear() { this.lift(); this.#remoteActive.clear(); this.list = []; }
 

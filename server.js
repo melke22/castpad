@@ -21,7 +21,7 @@ const MIME = {
 };
 
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' ws: wss:",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; style-src 'self'; connect-src 'self' ws: wss: https://generativelanguage.googleapis.com",
   'Permissions-Policy': 'camera=(self)',
   'X-Content-Type-Options': 'nosniff',
 };
