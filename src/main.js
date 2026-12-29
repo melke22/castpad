@@ -15,7 +15,7 @@ import {
 import { Strokes } from './strokes.js';
 import { recognizeShape } from './shapes.js';
 import { AI_KEY_STORAGE, AI_PRESETS, analyzeBoardWithGemini } from './ai.js';
-import { renderRichText } from './format.js';
+import { renderRichText, formatPlainText } from './format.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -879,7 +879,7 @@ $('ai-form').onsubmit = (e) => {
 };
 $('ai-copy').onclick = async () => {
   try {
-    await navigator.clipboard.writeText($('ai-result').innerText || lastAiMarkdown);
+    await navigator.clipboard.writeText(formatPlainText(lastAiMarkdown) || $('ai-result').innerText);
     $('ai-copy').textContent = 'Copied!';
     setTimeout(() => { $('ai-copy').textContent = 'Copy'; }, 1500);
   } catch {}

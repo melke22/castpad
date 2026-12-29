@@ -21,7 +21,8 @@ export const AI_PRESETS = {
   ].join(' '),
   quiz: [
     'Create 3 short multiple-choice quiz questions based on this whiteboard.',
-    'Format each with a bold numbered question, A/B/C/D options on separate lines, and put a compact `## Answer Key` section at the bottom with 1-line explanations.',
+    'Wrap inline math in $...$ and keep formulas clean (avoid redundant outer parentheses like (v - u) on a fraction bar).',
+    'Format each question as `**1. Question text**`, each option on its own line as `A) ...`, `B) ...`, `C) ...`, `D) ...`, then `---` and `## Answer Key` with a numbered list of answers and brief 1-line explanations.',
   ].join(' '),
 };
 

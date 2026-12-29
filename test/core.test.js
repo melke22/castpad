@@ -14,7 +14,7 @@ import {
 import { encodeFrame, decodeFrames, normalizeRoom } from '../server/relay.js';
 import { recognizeShape } from '../src/shapes.js';
 import { buildGeminiRequest, extractInteractionText, analyzeBoardWithGemini, GEMINI_MODEL } from '../src/ai.js';
-import { renderRichText, renderLatex } from '../src/format.js';
+import { renderRichText, renderLatex, formatPlainText } from '../src/format.js';
 import { Strokes } from '../src/strokes.js';
 
 const hand = (tipX) => {
@@ -187,11 +187,22 @@ test('rich AI formatter renders stacked fractions, headings, and escapes HTML', 
   assert.ok(frac.includes('<span class="num">v − u</span>'));
   assert.ok(frac.includes('<span class="den">t</span>'));
 
-  const html = renderRichText('## Overview\n### Equation\n$$v = u + at$$\n* **a** = acceleration\n<script>alert(1)</script>');
+  const html = renderRichText('## Overview\n### **Answers**\n$$v = u + at$$\n**1. What is $u$?**\nA) Velocity\nB) $v = \\frac{a}{t} + u$\n* **a** = acceleration\n<script>alert(1)</script>');
   assert.ok(html.includes('<h3>Overview</h3>'));
-  assert.ok(html.includes('<h4>Equation</h4>'));
+  assert.ok(html.includes('<h4>Answers</h4>'));
+  assert.ok(html.includes('class="quiz-question"'));
+  assert.ok(html.includes('class="quiz-option"'));
   assert.ok(html.includes('<div class="math-block">v = u + at</div>'));
   assert.ok(html.includes('<strong>a</strong>'));
   assert.ok(!html.includes('<script>'));
   assert.ok(html.includes('&lt;script&gt;'));
+
+  const cleanFrac = renderLatex('a = \\frac{(v - u)}{t}');
+  assert.ok(cleanFrac.includes('<span class="num">v − u</span>'));
+
+  const plain = formatPlainText('### **Answers**\nSpeed $3\\text{ m/s}^2$, $a = \\frac{25 - 10}{5}$');
+  assert.ok(!plain.includes('\\frac'));
+  assert.ok(!plain.includes('\\text'));
+  assert.ok(plain.includes('3 m/s²'));
+  assert.ok(plain.includes('(25 - 10) / 5'));
 });
