@@ -15,6 +15,7 @@ import {
 import { Strokes } from './strokes.js';
 import { recognizeShape } from './shapes.js';
 import { AI_KEY_STORAGE, AI_PRESETS, analyzeBoardWithGemini } from './ai.js';
+import { renderRichText } from './format.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,7 @@ let tool = 'pen';
 let autoShape = true;
 let currentPaper = 'ruled';
 let geminiApiKey = '';
+let lastAiMarkdown = '';
 try { geminiApiKey = localStorage.getItem(AI_KEY_STORAGE) ?? ''; } catch {}
 let localStrokeSeq = 0;
 let activeLocalStrokeId = null;
@@ -817,7 +819,8 @@ async function runAi(promptText) {
       prompt: promptText,
       dataUrl: renderBoardDataUrl(),
     });
-    resultEl.textContent = answer;
+    lastAiMarkdown = answer;
+    resultEl.innerHTML = renderRichText(answer);
     wrapEl.hidden = false;
   } catch (err) {
     errEl.textContent = err?.message || 'AI request failed. Check your key and connection.';
@@ -876,7 +879,7 @@ $('ai-form').onsubmit = (e) => {
 };
 $('ai-copy').onclick = async () => {
   try {
-    await navigator.clipboard.writeText($('ai-result').textContent);
+    await navigator.clipboard.writeText($('ai-result').innerText || lastAiMarkdown);
     $('ai-copy').textContent = 'Copied!';
     setTimeout(() => { $('ai-copy').textContent = 'Copy'; }, 1500);
   } catch {}
