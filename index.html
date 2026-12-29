@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CastPad">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <title>CastPad — Live Lecture &amp; Writing Pad</title>
+</head>
+<body>
+  <header>
+    <h1>CastPad</h1>
+    <nav aria-label="Drawing tools">
+      <div class="group" role="group" aria-label="Tool">
+        <button id="tool-pen" type="button" aria-pressed="true">Pen</button>
+        <button id="tool-eraser" type="button" aria-pressed="false">Eraser</button>
+        <button id="tool-pan" type="button" aria-pressed="false" hidden>Move</button>
+      </div>
+      <div class="group swatches" role="group" aria-label="Quick ink colours">
+        <button type="button" class="swatch swatch-ink" data-colour="#14213d" aria-label="Navy ink"></button>
+        <button type="button" class="swatch swatch-black" data-colour="#111111" aria-label="Black ink"></button>
+        <button type="button" class="swatch swatch-blue" data-colour="#1d4ed8" aria-label="Blue ink"></button>
+        <button type="button" class="swatch swatch-red" data-colour="#dc2626" aria-label="Red ink"></button>
+        <input id="colour" type="color" value="#14213d" aria-label="Custom ink colour">
+      </div>
+      <label class="size-label">Size <input id="size" type="range" min="2" max="24" value="4"></label>
+      <label class="paper-label">Paper
+        <select id="paper">
+          <option value="ruled" selected>Ruled</option>
+          <option value="blank">Blank</option>
+          <option value="grid">Grid</option>
+        </select>
+      </label>
+      <div class="group" role="group" aria-label="Actions">
+        <button id="undo" type="button">Undo</button>
+        <button id="clear" type="button">Clear</button>
+        <button id="save" type="button">Save</button>
+        <button id="lecture-btn" type="button" class="accent">Lecture</button>
+      </div>
+    </nav>
+  </header>
+
+  <section id="lecture-bar" class="lecture-bar" aria-live="polite" hidden>
+    <div class="group">
+      <span id="lecture-badge" class="badge">Lecture</span>
+      <span id="lecture-room-label">Room: <strong id="lecture-room"></strong></span>
+      <span id="lecture-peer" class="peer-status">Connecting…</span>
+    </div>
+    <div class="group" id="lecture-share" hidden>
+      <input id="lecture-link" type="text" readonly aria-label="Phone link">
+      <button id="lecture-copy" type="button">Copy link</button>
+    </div>
+    <div class="group" id="lecture-zoom" hidden>
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-fit" type="button" aria-label="Fit laptop screen">Fit</button>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <span id="zoom-label" class="zoom-label">1×</span>
+      <button id="pan-left" type="button" aria-label="Move left">◀</button>
+      <button id="pan-right" type="button" aria-label="Move right">▶</button>
+    </div>
+    <div class="group">
+      <button id="lecture-fullscreen" type="button" hidden>Fullscreen</button>
+      <button id="lecture-leave" type="button">Disconnect</button>
+    </div>
+  </section>
+
+  <main>
+    <video id="video" playsinline muted hidden></video>
+    <canvas id="live" aria-label="Camera view" hidden></canvas>
+    <div id="pad" class="pad" data-paper="ruled">
+      <canvas id="paper-layer" aria-hidden="true"></canvas>
+      <canvas id="board" aria-label="Writing pad"></canvas>
+    </div>
+  </main>
+
+  <footer>
+    <p id="status" role="status">Ready to write — touch, pen, or mouse.</p>
+    <div class="group">
+      <button id="privacy-btn" type="button" class="secondary">Privacy &amp; Licences</button>
+      <button id="start" type="button" class="secondary">Air draw (camera)</button>
+    </div>
+  </footer>
+
+  <dialog id="lecture-dialog" aria-labelledby="lecture-title">
+    <div class="dialog-head">
+      <h2 id="lecture-title">Lecture Mode</h2>
+      <button id="lecture-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <p class="dialog-desc">Write on your phone screen and project it live on your laptop.</p>
+    <div class="dialog-grid">
+      <section class="dialog-card">
+        <h3>Laptop / Projector</h3>
+        <p>Show live handwriting from your phone on this screen.</p>
+        <button id="lecture-host" type="button" class="accent">Show on this screen</button>
+      </section>
+      <section class="dialog-card">
+        <h3>Phone / Tablet</h3>
+        <p>Enter the room code shown on the laptop.</p>
+        <form id="lecture-join-form" class="join-form">
+          <input id="lecture-server-input" type="text" placeholder="Server (optional, e.g. 172.20.10.3:5173)" autocomplete="off" aria-label="Laptop server address">
+          <div class="group">
+            <input id="lecture-code-input" type="text" inputmode="text" maxlength="12" placeholder="e.g. 4821" autocomplete="off" required aria-label="Room code">
+            <button type="submit">Connect</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <p id="lecture-error" class="dialog-error" role="alert" hidden></p>
+  </dialog>
+
+  <dialog id="privacy-dialog" aria-labelledby="privacy-title">
+    <div class="dialog-head">
+      <h2 id="privacy-title">Privacy &amp; Licences</h2>
+      <button id="privacy-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="privacy-body">
+      <h3>Privacy</h3>
+      <p>Your drawings and optional Air Draw camera feed stay on your device. CastPad does not upload video, collect personal data, or run analytics.</p>
+      <p>When you use <strong>Lecture Mode</strong>, strokes are relayed only between devices connected to the same room code through the server address you choose (such as your own laptop on Wi-Fi).</p>
+      <h3>Third-Party Licences</h3>
+      <ul>
+        <li><strong>@mediapipe/tasks-vision</strong> — Apache License 2.0</li>
+        <li><strong>MediaPipe Hand Landmarker model</strong> (<code>hand_landmarker.task</code>) — Apache License 2.0</li>
+        <li><strong>Capacitor</strong> — MIT License</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

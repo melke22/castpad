@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#14213d"/>
+  <rect x="76" y="108" width="360" height="296" rx="32" fill="#fffdf8"/>
+  <g stroke="#2563eb" stroke-width="10" stroke-linecap="round" opacity="0.22">
+    <line x1="112" y1="184" x2="400" y2="184"/>
+    <line x1="112" y1="244" x2="400" y2="244"/>
+    <line x1="112" y1="304" x2="400" y2="304"/>
+    <line x1="112" y1="364" x2="400" y2="364"/>
+  </g>
+  <path d="M132 326 C168 232, 226 350, 272 252 C296 202, 326 218, 344 202" fill="none" stroke="#2563eb" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(-45 336 216)">
+    <rect x="318" y="88" width="36" height="122" rx="12" fill="#dc2626"/>
+    <polygon points="318,210 354,210 336,246" fill="#14213d"/>
+  </g>
+</svg>

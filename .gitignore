@@ -1,0 +1,12 @@
+node_modules
+dist
+public/wasm
+public/models
+*.jks
+*.keystore
+android/local.properties
+android/build/
+android/app/build/
+android/app/release/
+android/.gradle/
+android/.idea/

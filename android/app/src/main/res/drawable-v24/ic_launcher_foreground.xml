@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cream writing pad -->
+    <path
+        android:fillColor="#fffdf8"
+        android:pathData="M31,32h46c3.3,0 6,2.7 6,6v32c0,3.3 -2.7,6 -6,6H31c-3.3,0 -6,-2.7 -6,-6V38c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Subtle ruled lines -->
+    <path
+        android:strokeColor="#382563eb"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M32,45h44 M32,54h44 M32,63h44" />
+    <!-- Blue ink stroke -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2563eb"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34,64 C41,49 48,66 56,52 C60,45 64,47 68,43" />
+    <!-- Red stylus body -->
+    <path
+        android:fillColor="#dc2626"
+        android:pathData="M71.5,27.5 L77.5,33.5 L63.5,47.5 L57.5,41.5 Z" />
+    <!-- Stylus nib -->
+    <path
+        android:fillColor="#14213d"
+        android:pathData="M57.5,41.5 L63.5,47.5 L55.5,49.5 Z" />
+</vector>
