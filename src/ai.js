@@ -1,6 +1,5 @@
 export const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 export const GEMINI_MODEL = 'gemini-helium';
-export const GEMINI_REVISION = '2026-05-20';
 export const AI_KEY_STORAGE = 'castpad.geminiApiKey';
 
 export const AI_PRESETS = {
@@ -55,7 +54,6 @@ export async function analyzeBoardWithGemini({ apiKey, prompt, dataUrl, fetchImp
     headers: {
       'x-goog-api-key': key,
       'Content-Type': 'application/json',
-      'Api-Revision': GEMINI_REVISION,
     },
     body: JSON.stringify(buildGeminiRequest(prompt, base64)),
   });

@@ -162,15 +162,21 @@ test('Gemini AI helper builds privacy-safe Interactions API requests and parses 
   });
   assert.equal(text, 'Clean summary.');
 
+  let sentHeaders = null;
   const result = await analyzeBoardWithGemini({
     apiKey: 'test-key',
     prompt: 'Explain',
     dataUrl: 'data:image/png;base64,ZmFrZQ==',
-    fetchImpl: async () => ({
-      ok: true,
-      json: async () => ({ output_text: 'Equation: y = mx + b' }),
-    }),
+    fetchImpl: async (_url, init) => {
+      sentHeaders = init.headers;
+      return {
+        ok: true,
+        json: async () => ({ output_text: 'Equation: y = mx + b' }),
+      };
+    },
   });
   assert.equal(result, 'Equation: y = mx + b');
+  assert.equal(sentHeaders['x-goog-api-key'], 'test-key');
+  assert.equal(sentHeaders['Api-Revision'], undefined);
   await assert.rejects(() => analyzeBoardWithGemini({ apiKey: '', prompt: 'Hi', dataUrl: 'data:image/png;base64,AA==' }));
 });
